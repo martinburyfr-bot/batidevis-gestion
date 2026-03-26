@@ -1,0 +1,45 @@
+---
+description: Conventions OpenAI — Whisper, GPT-4o devis, routes API uniquement
+alwaysApply: true
+---
+
+# Règles OpenAI
+
+## Règle absolue
+Tous les appels OpenAI dans /app/api/ uniquement.
+Jamais d'appel OpenAI dans un composant, hook ou page.
+OPENAI_API_KEY jamais exposée côté client.
+
+## Transcription audio — Whisper
+Route : POST /api/transcribe
+Input  : FormData avec champ "audio" (blob webm/mp4, max 25MB)
+Output : { transcription: string }
+- Toujours passer language: "fr"
+- Stocker le fichier dans bucket "audio" avant envoi à Whisper
+- Fallback : toujours permettre saisie manuelle si échec
+- Erreur : { error: "Transcription échouée", code: "WHISPER_ERROR" }
+
+## Génération devis — GPT-4o
+Route : POST /api/generate-devis
+Input  : { transcription: string, corps_metier: string, tva_taux: number }
+Output : { objet: string, lignes: DevisLigne[] }
+- System prompt dans /lib/openai/generateDevis.ts
+- Réponse JSON pure — pas de markdown autour
+- Parser avec JSON.parse() dans un try/catch
+- Si prix absent dans transcription : prix_unitaire_ht: 0 (ne jamais inventer)
+- TVA défaut : 10% rénovation, 20% neuf
+- Erreur : { error: "Génération échouée", code: "GENERATION_ERROR" }
+
+Format JSON attendu :
+{
+  "objet": "Description courte du chantier",
+  "lignes": [
+    {
+      "description": "Pose carrelage salle de bain",
+      "unite": "m²",
+      "quantite": 40,
+      "prix_unitaire_ht": 45,
+      "tva_taux": 10
+    }
+  ]
+}

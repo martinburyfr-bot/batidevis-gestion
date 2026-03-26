@@ -1,0 +1,59 @@
+---
+description: Conventions Supabase — schéma, clients, requêtes, RLS, Storage, archivage
+alwaysApply: true
+---
+
+# Règles Supabase
+
+## Schéma
+Le schéma SQL complet est dans /docs/schema.sql
+La description des tables est dans /docs/schema-overview.md
+Les types sont dans /types/database.ts (généré par Supabase CLI)
+
+Règles absolues :
+- Jamais créer, modifier ou supprimer une table sans consulter /docs/schema.sql
+- Jamais proposer une migration sans la présenter pour validation explicite
+- Toujours utiliser les types de /types/database.ts
+
+## Clients
+- Server components et route handlers : createClient() depuis /lib/supabase/server.ts
+- Client components : createClient() depuis /lib/supabase/client.ts
+- Service role (createServiceClient()) : uniquement dans /app/api/ — jamais ailleurs
+- Jamais instancier un nouveau client Supabase dans un composant ou une page
+
+## Requêtes
+- Toujours destructurer { data, error } et gérer l'erreur explicitement
+- Toujours chaîner .throwOnError() en server component
+- Toujours retourner les données insérées avec .select() après un insert
+- Toujours valider avec Zod avant toute insertion ou appel API
+
+Exemple correct :
+  const { data, error } = await supabase
+    .from('devis')
+    .insert({ ...payload })
+    .select()
+    .single()
+  if (error) throw new Error(error.message)
+
+## RLS
+- Toutes les tables ont RLS activé — jamais bypasser côté client
+- Fonctions helpers disponibles : get_entreprise_id(), get_role(), get_employe_id()
+- Vérifier les permissions responsable via la table responsable_permissions
+
+## Storage — 5 buckets privés (public: false)
+Accès uniquement via signed URL côté serveur (1h max).
+Jamais de lien direct vers un fichier Storage dans l'UI.
+
+Chemins :
+- logos             : {entreprise_id}/logo.{ext}
+- audio             : {entreprise_id}/{devis_id}/{timestamp}.webm
+- pdfs              : {entreprise_id}/{devis_id|facture_id}/{timestamp}.pdf
+- chantier-documents: {entreprise_id}/{chantier_id}/{type}/{timestamp}_{nom}.{ext}
+- rapport-photos    : {entreprise_id}/{chantier_id}/{date_jour}/{timestamp}.jpg
+
+## Archivage
+Jamais supprimer — toujours archiver via archived_at TIMESTAMPTZ.
+Vérifications avant archivage :
+- Chantier : bloquer si devis liés non archivés
+- Client : bloquer si factures non payées / non annulées
+- Employé : bloquer si affectations futures dans planning_affectations

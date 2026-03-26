@@ -1,0 +1,69 @@
+---
+description: Nommage, composants, erreurs, règles métier, sécurité, permissions, UX gestion/terrain
+alwaysApply: true
+---
+
+# Conventions de code et règles métier
+
+## Nommage
+- Composants : PascalCase → DevisCard.tsx
+- Hooks : camelCase préfixé "use" → useDevis.ts
+- Route handlers et fonctions : camelCase
+- Types et interfaces : PascalCase → DevisLigne
+- Constantes : SCREAMING_SNAKE_CASE → MAX_FILE_SIZE
+
+## Composants
+- Server Components par défaut
+- "use client" uniquement si nécessaire (state, events, hooks browser)
+- Toujours typer les props avec une interface
+- Toujours gérer chargement (skeleton) et erreur (toast)
+
+## Erreurs
+- Route handlers : { error: string, code: string } en cas d'échec
+- UI : toast shadcn/ui sur toute action (succès vert, erreur rouge)
+- Jamais de catch vide — toujours console.error côté serveur
+- Messages en français simple, jamais de code technique dans l'UI
+
+## Règles métier — jamais faire
+- Jamais supprimer → toujours archiver (archived_at)
+- Jamais archiver un chantier avec des devis liés non archivés
+- Jamais archiver un client avec des factures impayées
+- Jamais archiver un employé avec des affectations futures
+- Jamais modifier une facture 'payée' → bouton masqué + blocage serveur
+- Jamais modifier un devis directement → créer une version dans devis_versions
+  avec motif obligatoire (min 10 caractères)
+- Jamais changer statut d'un congé 'validé' sans modal de confirmation
+- Si annulation congé validé → recréditer solde CP/RTT + logger annule_le/annule_par
+- Jamais affecter un employé en congé validé → vérification serveur + alerte UI
+
+## Sécurité — jamais faire
+- Jamais appeler OpenAI, Stripe ou Resend côté client
+- Jamais utiliser `any` en TypeScript
+- Jamais bypasser le RLS Supabase côté client
+- Jamais exposer la service role key au navigateur
+- Jamais stocker données sensibles dans localStorage
+- Jamais de lien direct Storage → toujours signed URL (1h)
+- Jamais modifier le schéma sans présenter la migration d'abord
+- Jamais générer numérotation devis/facture sans vérifier l'unicité serveur
+
+## Permissions — toujours vérifier côté serveur
+- Jamais afficher une action UI sans permission correspondante
+- Toujours valider les permissions dans le route handler, pas seulement l'UI
+- Responsables : consulter responsable_permissions avant toute action sensible
+
+## UX — app gestion
+- Navigation : sidebar gauche fixe (tablette/desktop) + Sheet mobile
+- Palette : primaire #2563EB, fond #F8FAFC, surface #FFFFFF
+- Zones cliquables minimum 44px
+- Skeleton loader sur tous les appels Supabase
+- Modal de confirmation avant suppression/archivage/action irréversible
+- Toast sur toute action (succès #16A34A, erreur #DC2626, alerte #D97706)
+- Formulaires : maximum 2 étapes
+- Tableaux : toujours recherche + filtre par statut
+
+## UX — app terrain
+- Navigation : BottomNav fixe, 4 onglets max
+- Boutons minimum 52px de hauteur, texte minimum 16px
+- Formulaire rapport : stepper (une section à la fois)
+- Accès caméra natif pour les photos
+- Jamais de données financières côté terrain

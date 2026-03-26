@@ -1,0 +1,56 @@
+---
+description: Contexte produit, stack, architecture multi-tenant et rôles BâtiDevis Gestion
+alwaysApply: true
+---
+
+# Projet : BâtiDevis Gestion
+
+## Contexte
+App web SaaS pour TPE du bâtiment en France (1-15 salariés).
+Interface destinée aux chefs d'entreprise et responsables de chantier.
+L'app terrain pour les employés est un repo séparé : batidevis-terrain.
+
+## Ce que cette app permet
+- Créer et gérer des chantiers (documents, photos, contacts, objectifs)
+- Planifier les interventions des employés semaine par semaine
+- Fixer des objectifs par chantier et par employé (liste + commentaire libre)
+- Consulter et générer des rapports journaliers et hebdomadaires (PDF + email)
+- Gérer les congés (validation, soldes CP/RTT, alertes chevauchement planning)
+- Créer des devis avec saisie audio retranscrite par IA (Whisper + GPT-4o)
+- Générer des factures depuis les devis acceptés
+
+## Stack — ne jamais dévier
+- Next.js 14, App Router exclusivement (jamais Pages Router)
+- TypeScript strict — zéro `any`, toujours typer props et retours
+- Tailwind CSS + shadcn/ui — pas de CSS modules, pas de styled-components
+- Supabase : Auth + PostgreSQL + Storage + RLS
+- OpenAI Whisper (transcription audio) + GPT-4o (génération devis)
+- @react-pdf/renderer pour les PDFs
+- Resend pour les emails transactionnels
+- Stripe pour les abonnements
+- Zod pour toutes les validations
+- date-fns pour la manipulation des dates
+
+## Architecture
+Multi-tenant : chaque entreprise isolée via entreprise_id + RLS Supabase.
+4 rôles : super_admin, chef_entreprise, responsable, employé.
+Deux apps séparées : gestion (ce repo) + terrain (batidevis-terrain).
+Le middleware redirige selon le rôle à la connexion.
+
+## Rôles et permissions
+- super_admin : administrateur plateforme, gère les abonnements Stripe
+- chef_entreprise : accès total sauf Stripe, gère employés et configuration
+- responsable : permissions configurables par le chef via responsable_permissions
+- employé : accès app terrain uniquement, pas d'accès à cette app
+
+Permissions responsable (configurables par le chef) :
+- peut_creer_devis : créer des devis
+- peut_creer_chantiers : créer / modifier des chantiers
+- peut_valider_conges : valider les demandes de congés
+
+Scope responsable :
+- 'général' : voit tous les chantiers de l'entreprise
+- 'chantier' : voit uniquement les chantiers où il est assigné
+
+## Langue
+Français uniquement — labels, messages d'erreur, toasts, emails.

@@ -1,0 +1,44 @@
+# Schéma BâtiDevis — Vue d'ensemble
+
+## Tables (20 au total)
+
+### Socle multi-tenant
+- entreprises : tenant principal
+- utilisateurs : comptes (4 rôles)
+- employes : profil métier + compétences
+- responsable_permissions : permissions configurables par chantier
+- clients : clients de l'entreprise
+
+### Chantiers
+- chantiers : projet de travaux
+- chantier_contacts : contacts spécifiques (architecte, maître d'ouvrage)
+- chantier_documents : documents et photos (→ bucket chantier-documents)
+- chantier_objectifs : objectifs par jour / par employé
+
+### Rapports
+- rapports_journaliers : 1 par chantier par jour (UNIQUE)
+- rapport_taches : tâches d'un rapport
+- rapport_photos : photos d'un rapport (→ bucket rapport-photos)
+
+### Devis & Facturation
+- devis : lié à un chantier et un client
+- devis_versions : historique des versions (snapshot JSONB)
+- devis_lignes : lignes de détail (montant_ht calculé)
+- factures : générées depuis un devis accepté
+
+### Planning
+- plannings : conteneur hebdomadaire
+- planning_affectations : employé sur chantier à un créneau
+
+### Congés
+- conges : demandes et validations
+- conges_soldes : soldes CP/RTT par employé par année
+
+## Règles métier clés
+- 1 chantier → plusieurs devis
+- 1 rapport journalier par chantier par jour (contrainte UNIQUE)
+- Employé peut être sur plusieurs chantiers la même semaine
+- Solde CP bloquant si insuffisant
+- Déduction solde automatique à la validation
+- Numérotation : DEV-YYYY-XXXX / FAC-YYYY-XXXX
+- Toujours archiver, jamais supprimer
