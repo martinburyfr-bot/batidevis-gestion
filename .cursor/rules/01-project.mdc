@@ -35,7 +35,7 @@ L'app terrain pour les employés est un repo séparé : batidevis-terrain.
 Multi-tenant : chaque entreprise isolée via entreprise_id + RLS Supabase.
 4 rôles : super_admin, chef_entreprise, responsable, employé.
 Deux apps séparées : gestion (ce repo) + terrain (batidevis-terrain).
-Le middleware redirige selon le rôle à la connexion.
+Le fichier `proxy.ts` (Next.js 16) redirige selon le rôle à la connexion.
 
 ## Rôles et permissions
 - super_admin : administrateur plateforme, gère les abonnements Stripe
